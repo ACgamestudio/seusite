@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prospector de Sites</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#e2e8f0;--mut:#94a3b8;--acc:#22c55e;--acc2:#3b82f6;--warn:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{padding:18px 20px;border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;color:var(--mut);font-size:13px}
+  main{max-width:1100px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+  input,select,textarea{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1220;color:var(--txt);font:inherit}
+  textarea{min-height:110px;resize:vertical}
+  button{cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;color:#fff;background:var(--acc2)}
+  button.green{background:var(--acc)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  button.sm{padding:7px 10px;font-size:13px}
+  button:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+  .chk input{width:auto}
+  #status{font-size:13px;color:var(--mut);margin-top:8px}
+  .lead{display:grid;gap:8px;grid-template-columns:1fr auto;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+  .lead:first-child{border-top:0}
+  .lead h3{margin:0;font-size:15px}
+  .lead small{color:var(--mut);display:block;margin-top:2px}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#0b1220;border:1px solid var(--line);margin-right:4px}
+  .tag.warn{color:var(--warn);border-color:var(--warn)}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+  .actions select{width:auto}
+  a.btn{display:inline-block;text-decoration:none;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;color:#fff;background:var(--acc)}
+  a.btn.alt{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  .note{font-size:12px;color:var(--mut);line-height:1.5}
+  @media(max-width:640px){.lead{grid-template-columns:1fr}.actions{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Prospector de Sites</h1>
+  <p>Encontra negócios locais sem site, prepara a mensagem de oferta (R$ 700 + R$ 50/mês) e gera um site de exemplo para cada um.</p>
+</header>
+<main>
+
+<section class="card">
+  <div class="grid">
+    <div>
+      <label>Chave da API do Google (Places API New)</label>
+      <input id="apiKey" type="password" placeholder="AIza...">
+    </div>
+    <div>
+      <label>Cidade / região</label>
+      <input id="cidade" value="Volta Redonda, RJ">
+    </div>
+    <div>
+      <label>Tipo de negócio</label>
+      <input id="categoria" list="cats" placeholder="ex.: salão de beleza">
+      <datalist id="cats">
+        <option>loja de roupas</option><option>salão de beleza</option><option>barbearia</option>
+        <option>restaurante</option><option>pizzaria</option><option>padaria</option>
+        <option>oficina mecânica</option><option>pet shop</option><option>academia</option>
+        <option>loja de calçados</option><option>papelaria</option><option>clínica</option>
+        <option>floricultura</option><option>material de construção</option><option>loja de móveis</option>
+      </datalist>
+    </div>
+    <div>
+      <label>Páginas de resultado (20 por página)</label>
+      <select id="paginas"><option>1</option><option selected>2</option><option>3</option></select>
+    </div>
+  </div>
+  <div class="row">
+    <label class="chk"><input type="checkbox" id="redeSocial" checked> Considerar "sem site" quem só tem Instagram/Facebook/Linktree</label>
+    <label class="chk"><input type="checkbox" id="soCelular" checked> Mostrar só quem tem telefone</label>
+  </div>
+  <div class="row">
+    <button id="buscar" class="green">Buscar negócios sem site</button>
+    <button id="csv" class="ghost">Exportar CSV</button>
+    <button id="limpar" class="ghost">Limpar lista salva</button>
+  </div>
+  <div id="status"></div>
+</section>
+
+<section class="card">
+  <div class="grid">
+    <div>
+      <label>Seu nome (aparece na mensagem e no site de exemplo)</label>
+      <input id="meuNome" placeholder="André">
+    </div>
+    <div>
+      <label>Seu WhatsApp com DDD (aparece no rodapé da demo)</label>
+      <input id="meuZap" placeholder="24 99999-9999">
+    </div>
+  </div>
+  <div style="margin-top:10px">
+    <label>Mensagem (use {nome} para o negócio e {meunome} para o seu nome)</label>
+    <textarea id="msg"></textarea>
+  </div>
+  <div class="row">
+    <button id="resetMsg" class="ghost sm">Restaurar mensagem padrão</button>
+  </div>
+  <p class="note">Dica: mensagem curta, honesta e com opção de recusa funciona melhor e evita denúncias. Se for mandar o site de exemplo, baixe o arquivo da demo e anexe na conversa.</p>
+</section>
+
+<section class="card">
+  <div class="row" style="margin-top:0;justify-content:space-between">
+    <strong id="contagem">0 leads</strong>
+    <select id="filtroStatus" style="width:auto">
+      <option value="">Todos os status</option>
+      <option value="novo">Novos</option>
+      <option value="enviado">Enviados</option>
+      <option value="respondeu">Responderam</option>
+      <option value="fechado">Fechados</option>
+      <option value="descartado">Descartados</option>
+    </select>
+  </div>
+  <div id="lista"></div>
+</section>
+
+<section class="card note">
+  <strong>Como funciona:</strong> a busca usa a Places API do Google, que retorna o site cadastrado de cada negócio. Os que não têm site entram na lista.
+  O botão "WhatsApp" abre a conversa com a mensagem já preenchida e você aperta enviar. Eu deixei o envio manual de propósito:
+  disparo automático em massa viola os termos do WhatsApp e costuma resultar em banimento do número, além de esbarrar na LGPD.
+  Se quiser automatizar de forma oficial, o caminho é a WhatsApp Business Platform (Cloud API) com templates aprovados.
+  <br><br>
+  <strong>Sobre o site de exemplo:</strong> ele usa apenas dados reais do Google (nome, endereço, telefone, nota). Não inventa depoimentos, serviços nem preços,
+  e traz uma faixa avisando que é uma proposta de demonstração. Os textos de apoio são genéricos e devem ser personalizados com o cliente depois do fechamento.
+</section>
+
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const DEFAULT_MSG = "Olá, tudo bem? Vi que a {nome} ainda não tem um site próprio. Sou o {meunome}, desenvolvedor web aqui de Volta Redonda. Faço um site profissional por R$ 700 (pagamento único) e depois R$ 50 por mês de manutenção (hospedagem, ajustes e suporte). Posso te mostrar um exemplo? Se não tiver interesse, é só me avisar que não incomodo mais. 🙂";
+
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+let leads = store.get("leads", {});
+$("#apiKey").value = store.get("apiKey", "");
+$("#cidade").value = store.get("cidade", "Volta Redonda, RJ");
+$("#meuNome").value = store.get("meuNome", "André");
+$("#meuZap").value = store.get("meuZap", "");
+$("#msg").value = store.get("msg", DEFAULT_MSG);
+
+["apiKey","cidade","msg","meuNome","meuZap"].forEach(id => $("#"+id).addEventListener("input", e => { store.set(id, e.target.value); if (id === "msg" || id === "meuNome") render(); }));
+$("#filtroStatus").addEventListener("change", render);
+$("#resetMsg").addEventListener("click", () => { $("#msg").value = DEFAULT_MSG; store.set("msg", DEFAULT_MSG); render(); });
+
+const REDES = /(instagram\.com|facebook\.com|fb\.com|linktr\.ee|wa\.me|whatsapp\.com|linktree|bio\.link|beacons\.ai|tiktok\.com|ifood\.com|goo\.gl|g\.page|google\.com\/maps)/i;
+
+function digits(s){ return (s || "").replace(/\D/g, ""); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function setStatus(t){ $("#status").textContent = t; }
+
+function normNumber(raw){
+  const d = digits(raw);
+  if (!d) return "";
+  if (d.startsWith("55") && d.length >= 12) return d;
+  if (d.length === 10 || d.length === 11) return "55" + d;
+  return d;
+}
+function waNumber(lead){ return normNumber(lead.intl || lead.tel); }
+function isMobile(lead){
+  const n = waNumber(lead);
+  return n.length === 13 && n[4] === "9";
+}
+
+function montarMensagem(lead){
+  return $("#msg").value
+    .replace(/\{nome\}/g, lead.nome)
+    .replace(/\{meunome\}/g, $("#meuNome").value.trim() || "desenvolvedor");
+}
+
+/* ---------- Busca ---------- */
+async function fetchPage(query, token){
+  const body = { textQuery: query, languageCode: "pt-BR", regionCode: "BR", pageSize: 20 };
+  if (token) body.pageToken = token;
+  const r = await fetch("https://places.googleapis.com/v1/places:searchText", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": $("#apiKey").value.trim(),
+      "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.rating,places.userRatingCount,places.googleMapsUri,places.businessStatus,nextPageToken"
+    },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || ("Erro " + r.status));
+  return j;
+}
+
+$("#buscar").addEventListener("click", async () => {
+  const key = $("#apiKey").value.trim();
+  const cat = $("#categoria").value.trim();
+  const cidade = $("#cidade").value.trim();
+  if (!key) return setStatus("Informe a chave da API do Google.");
+  if (!cat || !cidade) return setStatus("Informe o tipo de negócio e a cidade.");
+
+  const btn = $("#buscar");
+  btn.disabled = true;
+  let total = 0, novos = 0, token = null;
+  try {
+    const maxPag = parseInt($("#paginas").value, 10);
+    for (let p = 1; p <= maxPag; p++){
+      setStatus("Buscando página " + p + "...");
+      const j = await fetchPage(cat + " em " + cidade, token);
+      for (const pl of (j.places || [])){
+        total++;
+        if (pl.businessStatus && pl.businessStatus !== "OPERATIONAL") continue;
+        const site = pl.websiteUri || "";
+        const semSite = !site || ($("#redeSocial").checked && REDES.test(site));
+        if (!semSite) continue;
+        if ($("#soCelular").checked && !pl.nationalPhoneNumber) continue;
+        if (leads[pl.id]) continue;
+        leads[pl.id] = {
+          id: pl.id,
+          nome: pl.displayName?.text || "Sem nome",
+          end: pl.formattedAddress || "",
+          tel: pl.nationalPhoneNumber || "",
+          intl: pl.internationalPhoneNumber || "",
+          nota: pl.rating || null,
+          avals: pl.userRatingCount || 0,
+          maps: pl.googleMapsUri || "",
+          rede: site,
+          cat: cat,
+          status: "novo"
+        };
+        novos++;
+      }
+      token = j.nextPageToken;
+      if (!token) break;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    store.set("leads", leads);
+    setStatus(total + " negócios analisados, " + novos + " novos sem site adicionados.");
+    render();
+  } catch (e){
+    setStatus("Erro: " + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------- Site de exemplo ---------- */
+const TEMAS = [
+  { re: /(beleza|sal[aã]o|cabelo|est[eé]tica|manicure|unha|cl[ií]nica de est)/i, cor: "#be185d", cor2: "#fdf2f8", emoji: "💇", tagline: "Cuidado e beleza para você", itens: ["Atendimento com hora marcada", "Profissionais dedicados", "Ambiente acolhedor"] },
+  { re: /(barbearia|barbeiro)/i, cor: "#1f2937", cor2: "#f3f4f6", emoji: "💈", tagline: "Estilo e tradição", itens: ["Corte e barba", "Atendimento com hora marcada", "Ambiente descontraído"] },
+  { re: /(restaurante|pizzaria|lanchonete|hamburgueria|bar|a[cç]ai|sorveteria|churrascaria)/i, cor: "#c2410c", cor2: "#fff7ed", emoji: "🍽️", tagline: "Venha experimentar", itens: ["Cardápio completo", "Pedidos pelo WhatsApp", "Ambiente para toda a família"] },
+  { re: /(padaria|confeitaria|doceria|bolo)/i, cor: "#b45309", cor2: "#fffbeb", emoji: "🥖", tagline: "Fresquinho todo dia", itens: ["Pães e salgados", "Encomendas", "Atendimento de balcão"] },
+  { re: /(oficina|mec[aâ]nic|auto|carro|moto|borracharia)/i, cor: "#1d4ed8", cor2: "#eff6ff", emoji: "🔧", tagline: "Seu veículo em boas mãos", itens: ["Revisão e manutenção", "Orçamento sem compromisso", "Atendimento ágil"] },
+  { re: /(pet|veterin|animal)/i, cor: "#0f766e", cor2: "#f0fdfa", emoji: "🐾", tagline: "Carinho e cuidado com seu pet", itens: ["Banho e tosa", "Produtos para pets", "Atendimento carinhoso"] },
+  { re: /(academia|fitness|crossfit|pilates|muscula)/i, cor: "#dc2626", cor2: "#fef2f2", emoji: "🏋️", tagline: "Treine com a gente", itens: ["Treinos acompanhados", "Planos flexíveis", "Aula experimental"] },
+  { re: /(roupa|moda|boutique|cal[cç]ado|sapato|bolsa|acess[oó]rio|loja)/i, cor: "#7c3aed", cor2: "#f5f3ff", emoji: "🛍️", tagline: "Confira nossas novidades", itens: ["Novidades toda semana", "Atendimento personalizado", "Compre também pelo WhatsApp"] },
+  { re: /(cl[ií]nica|consult[oó]rio|dent|m[eé]dic|psic|fisio)/i, cor: "#0369a1", cor2: "#f0f9ff", emoji: "🩺", tagline: "Cuidando da sua saúde", itens: ["Atendimento com agendamento", "Equipe qualificada", "Ambiente confortável"] },
+  { re: /(flor|jardim|plant)/i, cor: "#15803d", cor2: "#f0fdf4", emoji: "🌷", tagline: "Flores para cada momento", itens: ["Buquês e arranjos", "Entregas", "Encomendas para eventos"] },
+  { re: /(constru|material|ferrag|tinta|el[eé]tric)/i, cor: "#a16207", cor2: "#fefce8", emoji: "🧱", tagline: "Tudo para sua obra", itens: ["Orçamento rápido", "Variedade de produtos", "Atendimento especializado"] },
+  { re: /(m[oó]vel|m[oó]veis|decora)/i, cor: "#78350f", cor2: "#fffbeb", emoji: "🛋️", tagline: "Conforto para o seu lar", itens: ["Variedade de ambientes", "Atendimento personalizado", "Condições facilitadas"] }
+];
+const TEMA_PADRAO = { cor: "#2563eb", cor2: "#eff6ff", emoji: "⭐", tagline: "Seja bem-vindo", itens: ["Atendimento de qualidade", "Fale com a gente pelo WhatsApp", "Venha nos conhecer"] };
+
+function temaPara(lead){
+  const alvo = (lead.cat || "") + " " + (lead.nome || "");
+  return TEMAS.find(t => t.re.test(alvo)) || TEMA_PADRAO;
+}
+
+function estrelas(n){
+  const c = Math.round(n || 0);
+  return "★".repeat(c) + "☆".repeat(Math.max(0, 5 - c));
+}
+
+function construirDemo(lead){
+  const t = temaPara(lead);
+  const num = waNumber(lead);
+  const wa = num ? "https://wa.me/" + num + "?text=" + encodeURIComponent("Olá! Vi o site de vocês e gostaria de mais informações.") : "";
+  const meuNome = $("#meuNome").value.trim() || "o desenvolvedor";
+  const meuZapNum = normNumber($("#meuZap").value);
+  const meuZapLink = meuZapNum ? "https://wa.me/" + meuZapNum : "";
+  const nome = esc(lead.nome);
+  const mapsEmbed = "https://www.google.com/maps?q=" + encodeURIComponent(lead.nome + " " + lead.end) + "&output=embed";
+
+  return `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${nome}</title>
+<style>
+  :root{--cor:${t.cor};--cor2:${t.cor2}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:#1f2937;line-height:1.55}
+  .demo{background:#111827;color:#fde68a;text-align:center;font-size:13px;padding:8px 12px}
+  .hero{background:linear-gradient(135deg,var(--cor),#111827);color:#fff;text-align:center;padding:72px 20px}
+  .hero .emoji{font-size:54px}
+  .hero h1{margin:10px 0 6px;font-size:clamp(28px,6vw,46px)}
+  .hero p{margin:0 auto 22px;max-width:560px;font-size:18px;opacity:.92}
+  .btn{display:inline-block;background:#22c55e;color:#fff;text-decoration:none;font-weight:700;padding:13px 24px;border-radius:999px}
+  .btn.alt{background:#fff;color:var(--cor);margin-left:8px}
+  section{max-width:960px;margin:0 auto;padding:44px 20px}
+  h2{color:var(--cor);margin:0 0 14px}
+  .cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .c{background:var(--cor2);border-radius:14px;padding:18px;font-weight:600}
+  .info{background:var(--cor2)}
+  .info div{margin:6px 0}
+  iframe{width:100%;height:320px;border:0;border-radius:14px;margin-top:14px}
+  footer{background:#111827;color:#9ca3af;text-align:center;padding:22px 16px;font-size:13px}
+  footer a{color:#fde68a}
+  .fab{position:fixed;right:16px;bottom:16px;background:#22c55e;color:#fff;text-decoration:none;font-weight:700;padding:13px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<div class="demo">Proposta de site de demonstração para ${nome}. Conteúdo de exemplo, será personalizado com fotos, textos e serviços reais.</div>
+
+<div class="hero">
+  <div class="emoji">${t.emoji}</div>
+  <h1>${nome}</h1>
+  <p>${esc(t.tagline)}${lead.nota ? " · " + estrelas(lead.nota) + " " + lead.nota + " no Google" : ""}</p>
+  ${wa ? `<a class="btn" href="${wa}">Chamar no WhatsApp</a>` : ""}
+  <a class="btn alt" href="#contato">Como chegar</a>
+</div>
+
+<section>
+  <h2>Por que escolher a ${nome}</h2>
+  <div class="cards">
+    ${t.itens.map(i => `<div class="c">${esc(i)}</div>`).join("")}
+  </div>
+</section>
+
+<section class="info" id="contato" style="max-width:none">
+  <div style="max-width:920px;margin:0 auto">
+    <h2>Fale com a gente</h2>
+    ${lead.end ? `<div>📍 ${esc(lead.end)}</div>` : ""}
+    ${lead.tel ? `<div>📞 ${esc(lead.tel)}</div>` : ""}
+    ${lead.avals ? `<div>⭐ ${lead.nota} de 5, com base em ${lead.avals} avaliações no Google</div>` : ""}
+    <iframe loading="lazy" src="${mapsEmbed}" title="Mapa"></iframe>
+  </div>
+</section>
+
+<footer>
+  © ${new Date().getFullYear()} ${nome}.<br>
+  Site de demonstração criado por ${esc(meuNome)}${meuZapLink ? ` · <a href="${meuZapLink}">falar comigo no WhatsApp</a>` : ""}.
+</footer>
+
+${wa ? `<a class="fab" href="${wa}">WhatsApp</a>` : ""}
+</body>
+</html>`;
+}
+
+function nomeArquivo(lead){
+  const base = (lead.nome || "demo").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+  return "site-exemplo-" + (base || "demo") + ".html";
+}
+
+function baixarDemo(id){
+  const lead = leads[id];
+  if (!lead) return;
+  const blob = new Blob([construirDemo(lead)], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = nomeArquivo(lead);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function previaDemo(id){
+  const lead = leads[id];
+  if (!lead) return;
+  const blob = new Blob([construirDemo(lead)], { type: "text/html;charset=utf-8" });
+  window.open(URL.createObjectURL(blob), "_blank");
+}
+
+/* ---------- Lista ---------- */
+function render(){
+  const f = $("#filtroStatus").value;
+  const arr = Object.values(leads)
+    .filter(l => !f || l.status === f)
+    .sort((a, b) => (b.avals || 0) - (a.avals || 0));
+  $("#contagem").textContent = arr.length + " lead" + (arr.length === 1 ? "" : "s");
+
+  $("#lista").innerHTML = arr.map(l => {
+    const num = waNumber(l);
+    const wa = num ? "https://wa.me/" + num + "?text=" + encodeURIComponent(montarMensagem(l)) : "";
+    const movel = isMobile(l);
+    return `
+    <div class="lead" data-id="${esc(l.id)}">
+      <div>
+        <h3>${esc(l.nome)}</h3>
+        <small>${esc(l.end)}</small>
+        <small>
+          ${l.tel ? esc(l.tel) : "sem telefone"}
+          ${l.nota ? " · ⭐ " + l.nota + " (" + l.avals + ")" : ""}
+        </small>
+        <div style="margin-top:6px">
+          <span class="tag">${esc(l.cat)}</span>
+          ${l.rede ? '<span class="tag warn">só rede social</span>' : '<span class="tag">sem site</span>'}
+          ${num && !movel ? '<span class="tag warn">fixo? pode não ter WhatsApp</span>' : ''}
+        </div>
+      </div>
+      <div class="actions">
+        <button class="ghost sm" data-previa>Prévia do site</button>
+        <button class="ghost sm" data-baixar>Baixar demo</button>
+        ${wa ? `<a class="btn" href="${wa}" target="_blank" rel="noopener" data-sent="1">WhatsApp</a>` : ""}
+        ${l.maps ? `<a class="btn alt" href="${esc(l.maps)}" target="_blank" rel="noopener">Maps</a>` : ""}
+        <select data-status>
+          ${["novo","enviado","respondeu","fechado","descartado"].map(s => `<option value="${s}" ${l.status === s ? "selected" : ""}>${s}</option>`).join("")}
+        </select>
+      </div>
+    </div>`;
+  }).join("") || '<p class="note">Nenhum lead ainda. Faça uma busca acima.</p>';
+}
+
+$("#lista").addEventListener("click", e => {
+  const lead = e.target.closest(".lead");
+  if (!lead) return;
+  const id = lead.dataset.id;
+  if (e.target.closest("[data-previa]")) return previaDemo(id);
+  if (e.target.closest("[data-baixar]")) return baixarDemo(id);
+  if (e.target.closest("a[data-sent]") && leads[id] && leads[id].status === "novo"){
+    leads[id].status = "enviado";
+    store.set("leads", leads);
+    setTimeout(render, 300);
+  }
+});
+
+$("#lista").addEventListener("change", e => {
+  if (!e.target.matches("[data-status]")) return;
+  const id = e.target.closest(".lead").dataset.id;
+  leads[id].status = e.target.value;
+  store.set("leads", leads);
+  render();
+});
+
+$("#limpar").addEventListener("click", () => {
+  if (!confirm("Apagar todos os leads salvos neste navegador?")) return;
+  leads = {};
+  store.set("leads", leads);
+  render();
+});
+
+$("#csv").addEventListener("click", () => {
+  const cols = ["nome","cat","tel","end","nota","avals","status","rede","maps"];
+  const linhas = [cols.join(";")].concat(Object.values(leads).map(l =>
+    cols.map(c => '"' + String(l[c] ?? "").replace(/"/g, '""') + '"').join(";")
+  ));
+  const blob = new Blob(["\ufeff" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "leads.csv";
+  a.click();
+});
+
+render();
+</script>
+</body>
+</html>
